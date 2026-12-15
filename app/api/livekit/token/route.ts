@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { AccessToken } from "livekit-server-sdk";
 
 
-export const runtime = "nodejs";
+
 export async function POST(req: NextRequest) {
     try {
         const session = await auth.api.getSession({ headers: req.headers });
