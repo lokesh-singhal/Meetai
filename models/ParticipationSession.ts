@@ -3,6 +3,8 @@ import mongoose, { Schema, Document } from "mongoose";
 export interface IParticipantSession extends Document {
   meetingId: mongoose.Types.ObjectId;
   participantId: mongoose.Types.ObjectId;
+  livekitParticipantSid: string;
+  livekitRoomSid: string;
   joinedAt: Date;
   leftAt?: Date | null;
   status: "active" | "ended";
@@ -24,6 +26,18 @@ const ParticipantSessionSchema = new Schema<IParticipantSession>(
       ref: "Participant",
       required: true,
       index: true,
+    },
+
+    livekitParticipantSid: {
+      type: String,
+      required: true,
+      unique: true
+    },
+
+    livekitRoomSid: {
+      type: String,
+      required: true,
+      index: true
     },
 
     joinedAt: {

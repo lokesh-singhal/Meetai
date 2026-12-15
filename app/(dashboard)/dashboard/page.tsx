@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation';
 const dashboard = () => {
   const router = useRouter();
   const createMeeting = async() => {
+    console.log("first log working")
     try {
+      console.log("second log working")
       const response = await fetch("/api/meetings", {
         method: "POST",
         headers: {
@@ -30,7 +32,7 @@ const dashboard = () => {
   return (
     <div>
       Welcome to dashboard
-      <button className='pd-4 rounded-2xl bg-blue-300 text-2xl' onClick={createMeeting}>
+      <button className='pd-4 rounded-2xl cursor-pointer bg-blue-300 text-2xl' onClick={createMeeting}>
         New Meeting
       </button>
     </div>

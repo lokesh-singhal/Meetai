@@ -8,6 +8,8 @@ import {
 } from "@livekit/components-react";
 
 import "@livekit/components-styles";
+import { router } from "better-auth/api";
+import { useRouter } from "next/navigation";
 
 interface MeetingRoomProps {
     meetingId: string;
@@ -18,6 +20,24 @@ const MeetingRoom = ({ meetingId }: MeetingRoomProps) => {
     const [serverUrl, setServerUrl] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const router = useRouter();
+
+    const handleEndMeeting = async () => {
+        try {
+            const res = await fetch(`/api/meetings/${meetingId}/end`, {
+                method: "POST"
+            });
+
+            const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data.message);
+            }
+
+            router.push("/dashboard");
+        } catch (error) {
+            console.log(error);
+        }
+    }
 
     async function joinMeeting() {
         try {
@@ -64,8 +84,19 @@ const MeetingRoom = ({ meetingId }: MeetingRoomProps) => {
                 data-lk-theme="default"
                 style={{ height: "100dvh" }}
             >
-                <VideoConference />
-                <RoomAudioRenderer />
+                {/* <VideoConference /> */}
+                {/* <RoomAudioRenderer /> */}
+                <div className="relative h-full w-full">
+
+                    <VideoConference />
+                    <RoomAudioRenderer />
+                    <div className="absolute bg-red-400 p-5 top-4 right-4 z-50">
+                        <button onClick={handleEndMeeting}>
+                            End Meeting
+                        </button>
+                    </div>
+
+                </div>
             </LiveKitRoom>
         );
     }
