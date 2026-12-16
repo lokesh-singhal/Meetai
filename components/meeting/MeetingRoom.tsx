@@ -8,8 +8,9 @@ import {
 } from "@livekit/components-react";
 
 import "@livekit/components-styles";
-import { router } from "better-auth/api";
 import { useRouter } from "next/navigation";
+import { Users } from "lucide-react";
+import ParticipantSidebar from "./ParticipantSidebar";
 
 interface MeetingRoomProps {
     meetingId: string;
@@ -20,6 +21,8 @@ const MeetingRoom = ({ meetingId }: MeetingRoomProps) => {
     const [serverUrl, setServerUrl] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const [role, setRole] = useState("");
+    const [showParticipants, setShowParticipants] = useState(false);
     const router = useRouter();
 
     const handleEndMeeting = async () => {
@@ -60,6 +63,7 @@ const MeetingRoom = ({ meetingId }: MeetingRoomProps) => {
 
             setToken(data.token);
             setServerUrl(data.serverUrl);
+            setRole(data.participant.role);
         } catch (err) {
             setError(
                 err instanceof Error ? err.message : "Something went wrong"
@@ -88,16 +92,36 @@ const MeetingRoom = ({ meetingId }: MeetingRoomProps) => {
                 {/* <RoomAudioRenderer /> */}
                 <div className="relative h-full w-full">
 
-                    <VideoConference />
-                    <RoomAudioRenderer />
-                    <div className="absolute bg-red-400 p-5 top-4 right-4 z-50">
-                        <button onClick={handleEndMeeting}>
-                            End Meeting
-                        </button>
+                    <div className="relative flex-1 min-w-0">
+                        <VideoConference />
+                        <RoomAudioRenderer />
+                        <div className="absolute top-4 right-4 z-50 flex gap-2">
+
+                            <button
+                                onClick={() => setShowParticipants(prev => !prev)}
+                                className="bg-zinc-800 text-white p-3 rounded-lg"
+                            >
+                                <Users size={20} />
+                            </button>
+                            {role === "host" &&
+                                <div className="absolute bg-red-400 p-5 top-10 right-10 z-50">
+                                    <button onClick={handleEndMeeting}>
+                                        End Meeting
+                                    </button>
+                                </div>
+                            }
+                        </div>
                     </div>
 
+                    {showParticipants && (
+                        <ParticipantSidebar
+                            meetingId={meetingId}
+                            role={role}
+                            onClose={() => setShowParticipants(false)}
+                        />
+                    )}
                 </div>
-            </LiveKitRoom>
+            </LiveKitRoom >
         );
     }
 
