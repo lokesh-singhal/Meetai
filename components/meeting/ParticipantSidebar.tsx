@@ -148,9 +148,13 @@ const ParticipantSidebar = ({
                                 }
                                 onClick={() => handleMute(participant.identity)}
                                 title={
-                                    participant.isMicrophoneEnabled
-                                        ? "Mute participant"
-                                        : "Microphone is off"
+                                    role === "host" && !isLocal
+                                        ? participant.isMicrophoneEnabled
+                                            ? "Mute participant"
+                                            : "Microphone is off"
+                                        : participant.isMicrophoneEnabled
+                                            ? "Microphone is on"
+                                            : "Microphone is off"
                                 }
                                 className="hover:text-red-400 disabled:cursor-default"
                             >
@@ -173,7 +177,7 @@ const ParticipantSidebar = ({
                                     onClick={() => handleRemove(participant.identity)}
                                     title="Remove participant"
                                     className="text-red-400 hover:text-red-500
-                             disabled:opacity-50"
+                                                disabled:opacity-50"
                                 >
                                     <UserMinus size={18} />
                                 </button>
