@@ -1,21 +1,11 @@
 "use client";
 
-import {
-    useParticipants,
-    useLocalParticipant,
-} from "@livekit/components-react";
-
-import {
-    Mic,
-    MicOff,
-    Video,
-    VideoOff,
-    X,
-    UserMinus,
-} from "lucide-react";
-
+import { useParticipants, useLocalParticipant, } from "@livekit/components-react";
+import { Mic, MicOff, Video, VideoOff, X, UserMinus, } from "lucide-react";
 import { toast } from "sonner";
 import { useState } from "react";
+import { useMeetingRole } from "@/hooks/useMeetingRole";
+import ParticipantRole from "./ParticipantRole";
 
 interface Props {
     meetingId: string;
@@ -32,7 +22,9 @@ const ParticipantSidebar = ({
     const { localParticipant } = useLocalParticipant();
     const [muting, setMuting] = useState<string | null>(null);
     const [removing, setRemoving] = useState<string | null>(null);
-
+    const [mutingAll, setMutingAll] = useState(false);
+    const [updatingRole, setUpdatingRole] = useState<string | null>(null)
+    const { isHost, canManageParticipant } = useMeetingRole(localParticipant);
     const handleRemove = async (identity: string) => {
         try {
             setRemoving(identity);
@@ -99,6 +91,72 @@ const ParticipantSidebar = ({
             setMuting(null);
         }
     };
+
+    const handleMuteAll = async () => {
+        try {
+            setMutingAll(true);
+
+            const res = await fetch(
+                `/api/meetings/${meetingId}/participants/mute-all`,
+                {
+                    method: "POST",
+                }
+            );
+
+            const data = await res.json();
+
+            if (!res.ok) {
+                throw new Error(data.error);
+            }
+
+            if (data.success) {
+                toast.success(data.message);
+            } else {
+                toast.warning(data.message);
+            }
+
+        } catch (error) {
+            toast.error(
+                error instanceof Error
+                    ? error.message
+                    : "Failed to mute participants"
+            );
+        } finally {
+            setMutingAll(false);
+        }
+    };
+
+    const handleRoleChange = async (identity: string, role: "participant" | "co-host") => {
+        try {
+            setUpdatingRole(identity)
+            const res = await fetch(`/api/meetings/${meetingId}/participants/role`, {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    identity,
+                    role
+                })
+            });
+
+            const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data.message)
+            }
+
+            toast.success(data.message);
+        } catch (error) {
+            console.log(error);
+            toast.error(
+                error instanceof Error
+                    ? error.message
+                    : "Failed to update role"
+            );
+        } finally {
+            setUpdatingRole(null);
+        }
+    }
 
     return (
         <aside className="w-80 h-full bg-zinc-900 text-white
@@ -182,10 +240,34 @@ const ParticipantSidebar = ({
                                     <UserMinus size={18} />
                                 </button>
                             )}
+                            {role === "host" && (
+                                <ParticipantRole
+                                    localParticipant={localParticipant} 
+                                    participant={participant} 
+                                    handleRoleChange={handleRoleChange}
+                                    updatingRole={updatingRole}
+                                    setUpdatingRole={setUpdatingRole}
+                                />
+                            )}
                         </div>
                     );
                 })}
             </div>
+            {role === "host" && (
+                <div className="border-t border-zinc-800 p-4">
+                    <button
+                        onClick={handleMuteAll}
+                        disabled={mutingAll || participants.length <= 1}
+                        className="flex w-full items-center justify-center
+                                    gap-2 rounded-lg bg-zinc-800 px-4 py-2
+                                  hover:bg-zinc-700 disabled:opacity-50"
+                    >
+                        <MicOff size={16} />
+
+                        {mutingAll ? "Muting..." : "Mute all"}
+                    </button>
+                </div>
+            )}
         </aside>
     );
 }

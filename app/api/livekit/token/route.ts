@@ -54,7 +54,12 @@ export async function POST(req: NextRequest) {
         const token = new AccessToken(process.env.LIVEKIT_API_KEY, process.env.LIVEKIT_API_SECRET, {
             identity: participant.livekitIdentity,
             name: participant.displayName,
-            ttl: "10m"
+            ttl: "10m",
+
+            attributes: {
+                role: participant.role,
+                participantId: participant._id.toString(),
+            }
         })
 
         token.addGrant({
@@ -63,6 +68,7 @@ export async function POST(req: NextRequest) {
             canPublish: true,
             canSubscribe: true,
             canPublishData: true,
+            canUpdateOwnMetadata: false,
         });
 
         const jwt = await token.toJwt();
