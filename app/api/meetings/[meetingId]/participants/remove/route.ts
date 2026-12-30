@@ -1,6 +1,8 @@
 import { auth } from "@/lib/auth";
 import dbConnect from "@/lib/db";
 import { roomService } from "@/lib/livekit";
+import { canManageParticipant } from "@/lib/meeting/hierarchy";
+import { getAuthorizedParticipant } from "@/lib/meeting/permissions";
 import MeetingModel from "@/models/Meeting";
 import ParticipantModel from "@/models/Participant";
 import mongoose from "mongoose";
@@ -32,12 +34,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ mee
             return NextResponse.json({ message: "Meeting not found" }, { status: 400 });
         }
 
-        if (meeting.hostId.toString() !== session.session.userId) {
-            return NextResponse.json({ message: "Only the host can remove participant" }, { status: 400 });
-        }
-
         if (meeting.status !== "live") {
             return NextResponse.json({ message: "Meeting is not live" }, { status: 400 });
+        }
+
+        const requester = await getAuthorizedParticipant(meetingId, session.user.id, ["host", "co-host"]);
+        if(!requester){
+            return NextResponse.json({ message: "Forbidden" }, { status: 400 });
         }
 
         const participant = await ParticipantModel.findOne({
@@ -47,6 +50,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ mee
 
         if (!participant) {
             return NextResponse.json({ message: "No participant available" }, { status: 400 });
+        }
+
+        if(!canManageParticipant(requester.role, participant.role)){
+            return NextResponse.json({ message: "Insufficient Permission" }, { status: 400 });
         }
 
         if (participant.role === "host") {

@@ -1,6 +1,8 @@
 import { auth } from "@/lib/auth";
 import dbConnect from "@/lib/db";
 import { roomService } from "@/lib/livekit";
+import { canManageParticipant } from "@/lib/meeting/hierarchy";
+import { getAuthorizedParticipant } from "@/lib/meeting/permissions";
 import MeetingModel from "@/models/Meeting";
 import ParticipantModel from "@/models/Participant";
 import { TrackSource } from "livekit-server-sdk";
@@ -31,23 +33,27 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ mee
             return NextResponse.json({ message: "Meeting is not live" }, { status: 400 });
         }
 
-        if (meeting.hostId.toString() !== session.user.id) {
-            return NextResponse.json({ message: "Only host can mute all the participant" }, { status: 400 });
+        const requester = await getAuthorizedParticipant(meetingId, session.user.id, ["host", "co-host"]);
+        if (!requester) {
+            return NextResponse.json({ message: "Forbidden" }, { status: 400 });
         }
 
         const participants = await roomService.listParticipants(meeting.livekitRoomName);
-        const hostIdentity = await ParticipantModel.findOne({
-            userId: meeting.hostId,
+        const dbParticipant = await ParticipantModel.find({
             meetingId: meeting._id,
-            role: "host",
-        }).select("livekitIdentity")
+            livekitIdentity: {
+                $in: participants.map(p => p.identity)
+            }
+        }).select("livekitIdentity role")
             .lean();
 
-        if(!hostIdentity){
-            return NextResponse.json({ message: "Host cannot be found" }, { status: 400 });
-        }
+        const allowedIdentity = new Set(
+            dbParticipant
+                .filter((participant) => canManageParticipant(requester.role, participant.role))
+                .map((participant) => participant.livekitIdentity)
+        )
         const muteParticipants = participants
-            .filter((participant) => participant.identity !== hostIdentity.livekitIdentity)
+            .filter((participant) => allowedIdentity.has(participant.identity))
             .flatMap((participant) =>
                 participant.tracks
                     .filter((track) =>

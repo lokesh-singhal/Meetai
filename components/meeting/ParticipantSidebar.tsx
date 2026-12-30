@@ -1,162 +1,25 @@
 "use client";
 
 import { useParticipants, useLocalParticipant, } from "@livekit/components-react";
-import { Mic, MicOff, Video, VideoOff, X, UserMinus, } from "lucide-react";
-import { toast } from "sonner";
-import { useState } from "react";
+import { Video, VideoOff, X } from "lucide-react";
 import { useMeetingRole } from "@/hooks/useMeetingRole";
-import ParticipantRole from "./ParticipantRole";
+import ParticipantRole from "./controls/ParticipantRole";
+import { MuteParticipant } from "./controls/MuteParticipant";
+import { RemoveParticipant } from "./controls/RemoveParticipant";
+import { MuteAll } from "./controls/MuteAll";
 
 interface Props {
     meetingId: string;
-    role: string;
     onClose: () => void;
 }
 
 const ParticipantSidebar = ({
     meetingId,
-    role,
     onClose,
 }: Props) => {
     const participants = useParticipants();
     const { localParticipant } = useLocalParticipant();
-    const [muting, setMuting] = useState<string | null>(null);
-    const [removing, setRemoving] = useState<string | null>(null);
-    const [mutingAll, setMutingAll] = useState(false);
-    const [updatingRole, setUpdatingRole] = useState<string | null>(null)
-    const { isHost, canManageParticipant } = useMeetingRole(localParticipant);
-    const handleRemove = async (identity: string) => {
-        try {
-            setRemoving(identity);
-
-            const res = await fetch(
-                `/api/meetings/${meetingId}/participants/remove`,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify({ identity }),
-                }
-            );
-
-            const data = await res.json();
-
-            if (!res.ok) {
-                throw new Error(data.error);
-            }
-
-            toast.success("Participant removed");
-        } catch (error) {
-            toast.error(
-                error instanceof Error
-                    ? error.message
-                    : "Failed to remove participant"
-            );
-        } finally {
-            setRemoving(null);
-        }
-    };
-
-    const handleMute = async (identity: string) => {
-        try {
-            setMuting(identity);
-
-            const res = await fetch(
-                `/api/meetings/${meetingId}/participants/mute`,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify({ identity }),
-                }
-            );
-
-            const data = await res.json();
-
-            if (!res.ok) {
-                throw new Error(data.error);
-            }
-
-            toast.success(data.message);
-
-        } catch (error) {
-            toast.error(
-                error instanceof Error
-                    ? error.message
-                    : "Failed to mute participant"
-            );
-        } finally {
-            setMuting(null);
-        }
-    };
-
-    const handleMuteAll = async () => {
-        try {
-            setMutingAll(true);
-
-            const res = await fetch(
-                `/api/meetings/${meetingId}/participants/mute-all`,
-                {
-                    method: "POST",
-                }
-            );
-
-            const data = await res.json();
-
-            if (!res.ok) {
-                throw new Error(data.error);
-            }
-
-            if (data.success) {
-                toast.success(data.message);
-            } else {
-                toast.warning(data.message);
-            }
-
-        } catch (error) {
-            toast.error(
-                error instanceof Error
-                    ? error.message
-                    : "Failed to mute participants"
-            );
-        } finally {
-            setMutingAll(false);
-        }
-    };
-
-    const handleRoleChange = async (identity: string, role: "participant" | "co-host") => {
-        try {
-            setUpdatingRole(identity)
-            const res = await fetch(`/api/meetings/${meetingId}/participants/role`, {
-                method: "PATCH",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    identity,
-                    role
-                })
-            });
-
-            const data = await res.json();
-            if (!res.ok) {
-                throw new Error(data.message)
-            }
-
-            toast.success(data.message);
-        } catch (error) {
-            console.log(error);
-            toast.error(
-                error instanceof Error
-                    ? error.message
-                    : "Failed to update role"
-            );
-        } finally {
-            setUpdatingRole(null);
-        }
-    }
+    const { role, isHost, canManage } = useMeetingRole(localParticipant);
 
     return (
         <aside className="w-80 h-full bg-zinc-900 text-white
@@ -175,9 +38,7 @@ const ParticipantSidebar = ({
 
             <div className="flex-1 overflow-y-auto p-3 space-y-2">
                 {participants.map((participant) => {
-                    const isLocal =
-                        participant.identity === localParticipant.identity;
-
+                    const isLocal = participant.identity === localParticipant.identity;
                     return (
                         <div
                             key={participant.identity}
@@ -197,31 +58,20 @@ const ParticipantSidebar = ({
                                 </p>
                             </div>
 
-                            <button
-                                disabled={
-                                    role !== "host" ||
-                                    isLocal ||
-                                    !participant.isMicrophoneEnabled ||
-                                    muting === participant.identity
-                                }
-                                onClick={() => handleMute(participant.identity)}
-                                title={
-                                    role === "host" && !isLocal
-                                        ? participant.isMicrophoneEnabled
-                                            ? "Mute participant"
-                                            : "Microphone is off"
-                                        : participant.isMicrophoneEnabled
-                                            ? "Microphone is on"
-                                            : "Microphone is off"
-                                }
-                                className="hover:text-red-400 disabled:cursor-default"
-                            >
-                                {participant.isMicrophoneEnabled ? (
-                                    <Mic size={16} />
-                                ) : (
-                                    <MicOff size={16} className="text-zinc-500" />
-                                )}
-                            </button>
+                            <MuteParticipant
+                                meetingId={meetingId}
+                                participant={participant}
+                                requesterRole={role}
+                            />
+                            {canManage && (
+                                <>
+                                    <RemoveParticipant
+                                        meetingId={meetingId}
+                                        participant={participant}
+                                        requesterRole={role}
+                                    />
+                                </>
+                            )}
 
                             {participant.isCameraEnabled ? (
                                 <Video size={16} />
@@ -229,43 +79,24 @@ const ParticipantSidebar = ({
                                 <VideoOff size={16} className="text-zinc-500" />
                             )}
 
-                            {role === "host" && !isLocal && (
-                                <button
-                                    disabled={removing === participant.identity}
-                                    onClick={() => handleRemove(participant.identity)}
-                                    title="Remove participant"
-                                    className="text-red-400 hover:text-red-500
-                                                disabled:opacity-50"
-                                >
-                                    <UserMinus size={18} />
-                                </button>
-                            )}
-                            {role === "host" && (
+                            {isHost && !isLocal && (
                                 <ParticipantRole
-                                    localParticipant={localParticipant} 
-                                    participant={participant} 
-                                    handleRoleChange={handleRoleChange}
-                                    updatingRole={updatingRole}
-                                    setUpdatingRole={setUpdatingRole}
+                                    meetingId={meetingId}
+                                    localParticipant={localParticipant}
+                                    participant={participant}
+
                                 />
                             )}
                         </div>
                     );
                 })}
             </div>
-            {role === "host" && (
+            {canManage && (
                 <div className="border-t border-zinc-800 p-4">
-                    <button
-                        onClick={handleMuteAll}
-                        disabled={mutingAll || participants.length <= 1}
-                        className="flex w-full items-center justify-center
-                                    gap-2 rounded-lg bg-zinc-800 px-4 py-2
-                                  hover:bg-zinc-700 disabled:opacity-50"
-                    >
-                        <MicOff size={16} />
-
-                        {mutingAll ? "Muting..." : "Mute all"}
-                    </button>
+                    <MuteAll
+                        meetingId={meetingId}
+                        participants={participants}
+                    />
                 </div>
             )}
         </aside>

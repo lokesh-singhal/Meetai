@@ -21,7 +21,7 @@ const MeetingRoom = ({ meetingId }: MeetingRoomProps) => {
     const [serverUrl, setServerUrl] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
-    const [role, setRole] = useState("");
+    const [role, setRole] = useState<"host"| "co-host"| "participant">("participant");
     const [showParticipants, setShowParticipants] = useState(false);
     const router = useRouter();
 
@@ -42,7 +42,7 @@ const MeetingRoom = ({ meetingId }: MeetingRoomProps) => {
         }
     }
 
-    async function joinMeeting() {
+    const joinMeeting = async() => {
         try {
             setLoading(true);
             setError("");
@@ -116,7 +116,6 @@ const MeetingRoom = ({ meetingId }: MeetingRoomProps) => {
                     {showParticipants && (
                         <ParticipantSidebar
                             meetingId={meetingId}
-                            role={role}
                             onClose={() => setShowParticipants(false)}
                         />
                     )}
