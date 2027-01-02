@@ -5,12 +5,15 @@ import {
     LiveKitRoom,
     VideoConference,
     RoomAudioRenderer,
+    Chat,
+    ControlBar,
 } from "@livekit/components-react";
 
 import "@livekit/components-styles";
 import { useRouter } from "next/navigation";
-import { Users } from "lucide-react";
+import { MessageSquare, Users } from "lucide-react";
 import ParticipantSidebar from "./ParticipantSidebar";
+import ChatSidebar from "./ChatSidebar";
 
 interface MeetingRoomProps {
     meetingId: string;
@@ -21,7 +24,8 @@ const MeetingRoom = ({ meetingId }: MeetingRoomProps) => {
     const [serverUrl, setServerUrl] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
-    const [role, setRole] = useState<"host"| "co-host"| "participant">("participant");
+    const [isChatOpen, setIsChatOpen] = useState(false);
+    const [role, setRole] = useState<"host" | "co-host" | "participant">("participant");
     const [showParticipants, setShowParticipants] = useState(false);
     const router = useRouter();
 
@@ -42,7 +46,7 @@ const MeetingRoom = ({ meetingId }: MeetingRoomProps) => {
         }
     }
 
-    const joinMeeting = async() => {
+    const handleJoinMeeting = async () => {
         try {
             setLoading(true);
             setError("");
@@ -93,7 +97,9 @@ const MeetingRoom = ({ meetingId }: MeetingRoomProps) => {
                 <div className="relative h-full w-full">
 
                     <div className="relative flex-1 min-w-0">
-                        <VideoConference />
+                        <VideoConference 
+                            
+                        />
                         <RoomAudioRenderer />
                         <div className="absolute top-4 right-4 z-50 flex gap-2">
 
@@ -112,7 +118,24 @@ const MeetingRoom = ({ meetingId }: MeetingRoomProps) => {
                             }
                         </div>
                     </div>
-
+                    <button
+                        onClick={() => setIsChatOpen((prev) => !prev)}
+                        className={`rounded-lg p-3 ${isChatOpen
+                                ? "bg-blue-600"
+                                : "bg-zinc-800 hover:bg-zinc-700"
+                            }`}
+                    >
+                        <MessageSquare size={22} />
+                    </button>
+                    <div
+                        className={`h-full w-80 shrink-0 border-l
+                                  border-zinc-800 ${isChatOpen ? "block" : "hidden"
+                            }`}
+                    >
+                        <ChatSidebar
+                            onClose={() => setIsChatOpen(false)}
+                        />
+                    </div>
                     {showParticipants && (
                         <ParticipantSidebar
                             meetingId={meetingId}
@@ -131,7 +154,7 @@ const MeetingRoom = ({ meetingId }: MeetingRoomProps) => {
             {error && <p className="text-red-500">{error}</p>}
 
             <button
-                onClick={joinMeeting}
+                onClick={handleJoinMeeting}
                 disabled={loading}
                 className="rounded-lg bg-blue-600 px-6 py-3 text-white disabled:opacity-50"
             >
